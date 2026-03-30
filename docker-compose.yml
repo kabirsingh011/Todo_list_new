@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  todo-api:
+    build: .
+    container_name: todo-api
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:h2:mem:tododb
+      - SPRING_JPA_DATABASE_PLATFORM=org.hibernate.dialect.H2Dialect
+    restart: unless-stopped
+
+  # Optional: MySQL version (uncomment to use MySQL instead of H2)
+  # mysql:
+  #   image: mysql:8.0
+  #   container_name: todo-mysql
+  #   environment:
+  #     MYSQL_DATABASE: tododb
+  #     MYSQL_ROOT_PASSWORD: root
+  #     MYSQL_USER: todouser
+  #     MYSQL_PASSWORD: password123
+  #   ports:
+  #     - "3306:3306"
+  #   volumes:
+  #     - mysql_data:/var/lib/mysql
+
+volumes:
+  mysql_data:

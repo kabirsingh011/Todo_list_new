@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo App Demo</title>
+  <style>
+    body {font-family: Arial, sans-serif; max-width: 900px; margin: 2rem auto;}
+    button {margin: 0.2rem;}
+    .todo-item {padding: 0.7rem; border: 1px solid #ddd; margin: 0.5rem 0;}
+    .done {text-decoration: line-through; color: #888;}
+  </style>
+</head>
+<body>
+  <h1>Todo List Demo</h1>
+  <p>Make sure the API is running at <code>http://localhost:8080</code></p>
+
+  <section>
+    <h2>Create Todo</h2>
+    <input id="title" placeholder="Title" required />
+    <input id="description" placeholder="Description" />
+    <button id="createBtn">Create</button>
+  </section>
+
+  <section>
+    <h2>Todos</h2>
+    <button id="refreshBtn">Refresh list</button>
+    <div id="todoList"></div>
+  </section>
+
+  <script>
+    const API_URL = 'http://localhost:8080/api/todos';
+
+    async function loadTodos() {
+      const res = await fetch(API_URL);
+      const todos = await res.json();
+      const container = document.getElementById('todoList');
+      container.innerHTML = '';
+
+      if (!Array.isArray(todos) || todos.length === 0) {
+        container.innerHTML = '<em>No todos found.</em>';
+        return;
+      }
+
+      todos.forEach(todo => {
+        const div = document.createElement('div');
+        div.className = 'todo-item' + (todo.status ? ' done' : '');
+        div.innerHTML = `
+          <strong>${todo.title}</strong> <em>(${todo.status ? 'Done' : 'Pending'})</em><br>
+          ${todo.description || ''}
+          <div>
+            <button onclick="toggleStatus(${todo.id}, ${todo.status})">Toggle Status</button>
+            <button onclick="deleteTodo(${todo.id})">Delete</button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    async function createTodo() {
+      const title = document.getElementById('title').value;
+      const description = document.getElementById('description').value;
+      if (!title.trim()) {
+        alert('Title is required');
+        return;
+      }
+
+      await fetch(API_URL, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({title, description, status: false}),
+      });
+      document.getElementById('title').value = '';
+      document.getElementById('description').value = '';
+      await loadTodos();
+    }
+
+    async function toggleStatus(id, currentStatus) {
+      const nextStatus = !currentStatus;
+      await fetch(`${API_URL}/${id}`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({status: nextStatus}),
+      });
+      await loadTodos();
+    }
+
+    async function deleteTodo(id) {
+      await fetch(`${API_URL}/${id}`, {method: 'DELETE'});
+      await loadTodos();
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', loadTodos);
+    document.getElementById('createBtn').addEventListener('click', createTodo);
+
+    loadTodos();
+  </script>
+</body>
+</html>
